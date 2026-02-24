@@ -7,9 +7,11 @@ import authRoutes from './Routes/authRoutes.js';
 import userRoutes from './Routes/userRoutes.js';
 import permissionRoutes from './Routes/permissionRoutes.js';
 import roleRoutes from './Routes/roleRoutes.js';
+import categoryRoutes from './Routes/categoryRoutes.js';
 // import courseRoutes from './Routes/courseRoutes.js';
 // import quizRoutes from './Routes/quizRoutes.js';
 import planRoutes from './Routes/planRoutes.js';
+import courseController from './Routes/courseRoutes.js';
 // import enrollmentRoutes from './Routes/enrollmentRoutes.js';
 
 import dashboardRoutes from './Routes/dashboardRoutes.js'
@@ -28,13 +30,15 @@ app.use(express.json());
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/permissions', permissionRoutes);
-app.use('/api/v1/roles', roleRoutes); 
+app.use('/api/v1/roles', roleRoutes);
 // app.use('/api/v1/courses', courseRoutes);
 // app.use('/api/v1/quizzes', quizRoutes);
 app.use('/api/v1/plans', planRoutes);
+app.use('/api/v1/categories', categoryRoutes);
 // app.use('/api/v1/enrollments', enrollmentRoutes);
 
 app.use('/api/v1/dashboard', dashboardRoutes)
+app.use('/api/v1/courses', courseController);
 app.get('/', (req, res) => {
   res.json({ message: 'LMS API is running' });
 });
