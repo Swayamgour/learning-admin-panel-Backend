@@ -6,52 +6,54 @@ import mongoose from 'mongoose';
 
 // ============ CREATE CATEGORY ============
 export const createCategory = catchAsync(async (req, res, next) => {
-    const { name, description, icon, parent, order, isFeatured, metaTitle, metaDescription } = req.body;
 
-    // Check if category with same name exists
-    const existingCategory = await Category.findOne({ 
-        name: { $regex: new RegExp(`^${name}$`, 'i') } 
-    });
-    
-    if (existingCategory) {
-        return next(new AppError('Category with this name already exists', 400));
-    }
+    const categories = Array.isArray(req.body) ? req.body : [req.body];
 
-    // If parent is provided, check if it exists
-    if (parent) {
-        const parentCategory = await Category.findById(parent);
-        if (!parentCategory) {
-            return next(new AppError('Parent category not found', 404));
+    const createdCategories = [];
+
+    for (const item of categories) {
+
+        const existingCategory = await Category.findOne({
+            name: { $regex: new RegExp(`^${item.name}$`, 'i') }
+        });
+
+        if (existingCategory) {
+            continue; // skip duplicate
         }
-    }
 
-    const category = await Category.create({
-        name,
-        description,
-        icon: icon || '📚',
-        parent: parent || null,
-        order: order || 0,
-        isFeatured: isFeatured || false,
-        metaTitle: metaTitle || name,
-        metaDescription,
-        createdBy: req.user.id
-    });
+        if (item.parent) {
+            const parentCategory = await Category.findById(item.parent);
+            if (!parentCategory) continue;
+        }
+
+        const category = await Category.create({
+            ...item,
+            icon: item.icon || '📚',
+            order: item.order || 0,
+            isFeatured: item.isFeatured || false,
+            metaTitle: item.metaTitle || item.name,
+            createdBy: req.user.id
+        });
+
+        createdCategories.push(category);
+    }
 
     res.status(201).json({
-        status: 'success',
-        data: { category }
+        status: "success",
+        results: createdCategories.length,
+        data: createdCategories
     });
 });
 
 // ============ GET ALL CATEGORIES ============
 export const getAllCategories = catchAsync(async (req, res, next) => {
-    const { 
-        isActive, 
-        isFeatured, 
-        parent, 
+    const {
+        isActive,
+        isFeatured,
+        parent,
         search,
-        page = 1, 
-        limit = 50 
+        page = 1,
+        limit = 50
     } = req.query;
 
     // Build filter
@@ -60,7 +62,7 @@ export const getAllCategories = catchAsync(async (req, res, next) => {
     if (isFeatured !== undefined) filter.isFeatured = isFeatured === 'true';
     if (parent === 'null') filter.parent = null;
     else if (parent) filter.parent = parent;
-    
+
     if (search) {
         filter.$or = [
             { name: { $regex: search, $options: 'i' } },
@@ -230,11 +232,11 @@ export const updateCategory = catchAsync(async (req, res, next) => {
 
     // Check if name is being changed and if it already exists
     if (name && name !== category.name) {
-        const existingCategory = await Category.findOne({ 
+        const existingCategory = await Category.findOne({
             name: { $regex: new RegExp(`^${name}$`, 'i') },
             _id: { $ne: id }
         });
-        
+
         if (existingCategory) {
             return next(new AppError('Category with this name already exists', 400));
         }

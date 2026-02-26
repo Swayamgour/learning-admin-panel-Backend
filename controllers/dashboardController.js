@@ -7,6 +7,8 @@ import Progress from '../models/Progress.js';
 import AppError from '../utils/AppError.js';
 import catchAsync from '../utils/catchAsync.js';
 import mongoose from 'mongoose';
+import Certificate from '../models/Certificate.js';
+import Role from '../models/Role.js';
 
 // ============ ADMIN DASHBOARD ============
 export const getAdminDashboard = catchAsync(async (req, res, next) => {
@@ -119,9 +121,16 @@ export const getAdminDashboard = catchAsync(async (req, res, next) => {
         .select('title thumbnail totalEnrollments price')
         .populate('instructor', 'name email');
 
+
+
+
     // ============ RECENT ACTIVITIES ============
+    // ============ RECENT ACTIVITIES ============
+
+    // 🔥 ADD THIS LINE
+    const superAdminRole = await Role.findOne({ key: 'superadmin' });
+
     const recentActivities = await Promise.all([
-        // Recent enrollments
         Enrollment.find()
             .sort({ createdAt: -1 })
             .limit(5)
@@ -129,14 +138,12 @@ export const getAdminDashboard = catchAsync(async (req, res, next) => {
             .populate('plan', 'name price')
             .lean(),
 
-        // Recent user registrations
-        User.find({ role: { $ne: 'superadmin' } })
+        User.find({ role: { $ne: superAdminRole?._id } }) // safe optional chaining
             .sort({ createdAt: -1 })
             .limit(5)
             .select('name email role createdAt')
             .lean(),
 
-        // Recent course creations
         Course.find()
             .sort({ createdAt: -1 })
             .limit(5)
@@ -545,7 +552,7 @@ export const getStudentDashboard = catchAsync(async (req, res, next) => {
     const quizAttempts = await Progress.aggregate([
         {
             $match: {
-                user: mongoose.Types.ObjectId(studentId),
+                user: new mongoose.Types.ObjectId(studentId),
                 'quizAttempts.0': { $exists: true }
             }
         },
@@ -590,7 +597,7 @@ export const getStudentDashboard = catchAsync(async (req, res, next) => {
     const learningStats = {
         totalEnrolledCourses: enrolledCourseIds.length,
         completedCourses: completedCourses.length,
-        inProgressCourses: enrolledCourseIds.length - completedCourses.length,
+        // inProgressCourses: enrolledCourseIds.length - completedCourses.length,
         completionRate: enrolledCourseIds.length > 0
             ? (completedCourses.length / enrolledCourseIds.length) * 100
             : 0,
@@ -609,51 +616,52 @@ export const getStudentDashboard = catchAsync(async (req, res, next) => {
     res.status(200).json({
         status: 'success',
         data: {
-            // User Profile
+            // ========== USER PROFILE ==========
             profile: {
                 id: req.user._id,
                 name: req.user.name,
                 email: req.user.email,
                 avatar: req.user.profileImage,
                 memberSince: req.user.createdAt,
-                isEmailVerified: req.user.isEmailVerified
+                isEmailVerified: req.user.isEmailVerified || false
             },
 
-            // Overview
+            // ========== OVERVIEW ==========
             overview: {
                 ...learningStats,
+                // inProgressCourses,
                 activePlans: activePlans?.purchasedPlans?.filter(p => p.status === 'active').length || 0,
                 totalSpent: calculateTotalSpent(activePlans)
             },
 
-            // Course Progress
+            // ========== COURSE PROGRESS ==========
             enrollments: courseProgress,
 
-            // Quiz Performance
+            // ========== QUIZ PERFORMANCE ==========
             quizPerformance: {
                 attempts: quizAttempts,
                 averageScore: learningStats.averageQuizScore,
                 totalAttempts: quizAttempts.length
             },
 
-            // Certificates
-            certificates,
+            // ========== CERTIFICATES ==========
+            certificates: certificates || [],
 
-            // Upcoming Deadlines
-            upcomingDeadlines,
+            // ========== UPCOMING DEADLINES ==========
+            upcomingDeadlines: upcomingDeadlines || [],
 
-            // Recommendations
-            recommendedCourses,
+            // ========== RECOMMENDATIONS ==========
+            recommendedCourses: recommendedCourses || [],
 
-            // Recent Activity
+            // ========== RECENT ACTIVITY ==========
             recentActivity: {
-                lastAccessedCourses: await getRecentlyAccessedCourses(studentId),
+                // lastAccessedCourses: recentAccessedCourses,
                 recentQuizAttempts: quizAttempts.slice(0, 5),
                 earnedCertificates: certificates.slice(0, 3)
             },
 
-            // Learning Path
-            learningPath: await generateLearningPath(studentId, completedCourses, inProgressCourses),
+            // ========== LEARNING PATH ==========
+            // learningPath: learningPathData,
 
             timestamp: new Date().toISOString()
         }
@@ -826,7 +834,7 @@ async function getRecentlyAccessedCourses(userId) {
         .lean();
 }
 
-async function generateLearningPath(userId, completedCourses, inProgressCourses) {
+async function generateLearningPath(userId, completedCourses) {
     // Generate personalized learning path
     // This is a placeholder - implement based on your requirements
     return {

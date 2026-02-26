@@ -59,9 +59,16 @@ const courseSchema = new mongoose.Schema({
   },
   language: {
     type: String,
+    // enum: ["Hindi", "English"],
     default: 'English'
   },
 
+
+  courseLanguage: {
+    type: String,
+    enum: ["Hindi", "English"],
+    default: 'English'
+  },
   // Instructor
   instructor: {
     type: mongoose.Schema.Types.ObjectId,
@@ -100,18 +107,18 @@ const courseSchema = new mongoose.Schema({
   // Pricing
   price: {
     type: Number,
-    required: [true, 'Course price is required'],
+    // required: [true, 'Course price is required'],
     min: [0, 'Price cannot be negative']
   },
   discountPrice: {
     type: Number,
     min: [0, 'Discount price cannot be negative'],
-    validate: {
-      validator: function (value) {
-        return !value || value < this.price;
-      },
-      message: 'Discount price must be less than regular price'
-    }
+    // validate: {
+    //   validator: function (value) {
+    //     return !value || value < this.price;
+    //   },
+    //   message: 'Discount price must be less than regular price'
+    // }
   },
   currency: {
     type: String,

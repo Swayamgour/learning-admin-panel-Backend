@@ -16,15 +16,17 @@ import { protect, restrictTo, checkPermission } from '../middleware/auth.js';
 
 const router = express.Router();
 
+// ============ PROTECTED ROUTES ============
+router.use(protect);
+
 // ============ PUBLIC ROUTES ============
 router.get('/', getAllCourses);
 router.get('/:id', getCourse);
 
-// ============ PROTECTED ROUTES ============
-router.use(protect);
+
 
 // ============ INSTRUCTOR/ADMIN ROUTES ============
-router.get('/my/list', 
+router.get('/my/list',
     restrictTo('superadmin', 'admin', 'manager', 'instructor'),
     getMyCourses
 );

@@ -55,7 +55,7 @@ export const createCourse = catchAsync(async (req, res, next) => {
     shortDescription,
     category,
     level,
-    language,
+    courseLanguage: language,
     price: isFree ? 0 : price,
     discountPrice: isFree ? null : discountPrice,
     currency,
@@ -97,17 +97,45 @@ export const getAllCourses = catchAsync(async (req, res, next) => {
   // Build filter
   const filter = {};
 
+  console.log(status, "jhgf")
+
   // Only show published courses to public, but admins can see all
-  if (!req.user || req.user.role?.key === 'user') {
+  // const isAdmin = req.user && ['superadmin', 'admin'].includes(req.user.role?.key);
+
+  // // Public users
+  // if (!isAdmin) {
+  //   filter.status = 'published';
+  //   filter.isApproved = true;
+  // }
+
+  // // Admin filters
+  // if (isAdmin) {
+  //   if (status && status !== 'all') {
+  //     filter.status = status;
+  //   }
+  // }
+
+
+  // console.log("=================================");
+  // console.log("REQ.USER:", req.user);
+  // console.log("ROLE:", req.user?.role?.key);
+  // console.log("STATUS PARAM:", status);
+  // console.log("IS ADMIN:", isAdmin);
+  // console.log("=================================");
+
+  const isAdmin = req.user && ['superadmin', 'admin'].includes(req.user.role?.key);
+
+  // Public users
+  if (!isAdmin) {
     filter.status = 'published';
     filter.isApproved = true;
-  } else if (status) {
-    if (status === 'all') {
-      console.log(status)
-      // Show all for admins
-    } else {
-      filter.status = status;
-    }
+  }
+
+
+
+  // Admin filters
+  if (isAdmin && status && status !== 'all') {
+    filter.status = status;
   }
 
   // Filter by instructor
@@ -247,7 +275,8 @@ export const updateCourse = catchAsync(async (req, res, next) => {
   const updatedCourse = await Course.findByIdAndUpdate(
     id,
     {
-      ...req.body,
+      ...course.toObject(),   // existing data
+      ...req.body,            // new data overwrite kare
       lastUpdated: Date.now()
     },
     { new: true, runValidators: true }
@@ -264,6 +293,10 @@ export const updateCourse = catchAsync(async (req, res, next) => {
 export const deleteCourse = catchAsync(async (req, res, next) => {
   const { id } = req.params;
   const { permanent } = req.query;
+
+  console.log("USER:", req.user);
+  console.log("ROLE:", req.user?.role?.key);
+  console.log("PERMISSIONS:", req.user?.permissions);
 
   const course = await Course.findById(id);
   if (!course) {
@@ -493,7 +526,7 @@ export const getCourseStats = catchAsync(async (req, res, next) => {
   const { id } = req.params;
 
   const stats = await Course.aggregate([
-    { $match: { _id: mongoose.Types.ObjectId(id) } },
+    { $match: { _id: new mongoose.Types.ObjectId(id) } },
     {
       $lookup: {
         from: 'enrollments',

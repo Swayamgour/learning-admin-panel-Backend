@@ -15,6 +15,7 @@ import courseController from './Routes/courseRoutes.js';
 // import enrollmentRoutes from './Routes/enrollmentRoutes.js';
 
 import dashboardRoutes from './Routes/dashboardRoutes.js'
+import contactRoutes from './Routes/contactRoutes.js'
 
 import { seedPermissions } from './utils/seedPermissions.js';
 
@@ -39,6 +40,9 @@ app.use('/api/v1/categories', categoryRoutes);
 
 app.use('/api/v1/dashboard', dashboardRoutes)
 app.use('/api/v1/courses', courseController);
+app.use('/api/v1/contact', contactRoutes);
+
+
 app.get('/', (req, res) => {
   res.json({ message: 'LMS API is running' });
 });
